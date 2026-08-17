@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRIZ Bench — inventive problem solving</title>
+<meta name="description" content="Practise TRIZ: pick a problem, find the contradiction, resolve it with inventive principles.">
+<meta name="theme-color" content="#211E1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TRIZ Bench">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EDEAE1; --paper-2:#E5E1D6; --panel:#F5F2EB;
+  --ink:#211E1A; --ink-2:#4C463C; --ink-3:#847B6B;
+  --line:#D3CCBC; --line-2:#C3BAA6;
+  --warm:#A85B18; --warm-tint:#F1E3CE; --warm-line:#D9A45E;
+  --cool:#1F5A5F; --cool-tint:#D8E5E3; --cool-line:#6FA6A6;
+  --resolve:#3C5E2A; --resolve-tint:#DEE7CF; --resolve-line:#8AA76A;
+  --spark:#F5F0E3;
+  --r:12px; --r-sm:8px;
+  --shadow:0 1px 0 var(--line), 0 2px 12px rgba(33,30,26,.05);
+  --maxw:920px;
+  --mono:"Space Mono",ui-monospace,"Cascadia Code",Menlo,monospace;
+  --disp:"Space Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--disp); font-size:16px; line-height:1.6; font-weight:400;
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:26px 26px; background-position:-1px -1px;
+  min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+::selection{background:var(--warm-tint)}
+a{color:inherit}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--warm); outline-offset:2px; border-radius:3px}
+
+/* ---------- layout ---------- */
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 clamp(16px,4vw,32px)}
+.topbar{
+  position:sticky; top:0; z-index:20;
+  background:color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter:saturate(1.1) blur(8px);
+  border-bottom:1px solid var(--line-2);
+}
+.topbar .wrap{display:flex; align-items:center; gap:14px; height:60px}
+.brand{display:flex; align-items:center; gap:10px; cursor:pointer; border:0; background:none; padding:0}
+.brand .mk{width:26px; height:26px; flex:none}
+.brand .wordmark{font-family:var(--mono); font-weight:700; letter-spacing:.14em; font-size:14px; text-transform:uppercase}
+.brand .wordmark small{color:var(--ink-3); font-weight:400; letter-spacing:.1em}
+.nav{margin-left:auto; display:flex; gap:4px}
+.nav button{
+  border:0; background:none; cursor:pointer; color:var(--ink-2);
+  font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+  padding:8px 10px; border-radius:var(--r-sm);
+}
+.nav button:hover{background:var(--paper-2); color:var(--ink)}
+.nav button[aria-current="true"]{color:var(--ink); background:var(--paper-2)}
+
+main{padding:clamp(24px,5vw,48px) 0 80px}
+.view{animation:rise .32s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+
+/* ---------- hero ---------- */
+.hero{margin-bottom:30px}
+.hero h1{
+  font-weight:600; font-size:clamp(28px,6vw,44px); line-height:1.04;
+  letter-spacing:-.02em; margin:0 0 10px;
+}
+.hero h1 .pole-w{color:var(--warm)} .hero h1 .pole-c{color:var(--cool)}
+.hero p{max-width:60ch; color:var(--ink-2); margin:0 0 16px}
+.legend{display:flex; flex-wrap:wrap; gap:8px 16px; font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--ink-2)}
+.legend b{font-weight:400}
+.dot{display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:middle; margin-right:6px}
+.dot.w{background:var(--warm)} .dot.c{background:var(--cool)} .dot.r{background:var(--resolve)}
+
+/* ---------- filter chips ---------- */
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 18px}
+.chip{
+  border:1px solid var(--line-2); background:var(--panel); color:var(--ink-2);
+  font-family:var(--mono); font-size:12px; letter-spacing:.04em;
+  padding:7px 13px; border-radius:100px; cursor:pointer;
+}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--spark); border-color:var(--ink)}
+
+/* ---------- problem cards ---------- */
+.grid{display:grid; grid-template-columns:1fr; gap:16px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.card{
+  text-align:left; border:1px solid var(--line-2); background:var(--panel);
+  border-radius:var(--r); padding:20px; cursor:pointer; position:relative;
+  box-shadow:var(--shadow); transition:transform .15s, box-shadow .15s, border-color .15s;
+  display:flex; flex-direction:column; gap:9px; width:100%;
+}
+.card:hover{transform:translateY(-2px); box-shadow:0 1px 0 var(--line),0 8px 22px rgba(33,30,26,.09); border-color:var(--line)}
+.card .eyebrow{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+.card h3{margin:0; font-size:20px; font-weight:600; letter-spacing:-.01em; line-height:1.15}
+.card p{margin:0; color:var(--ink-2); font-size:14.5px}
+.card .foot{margin-top:auto; display:flex; align-items:center; gap:8px; padding-top:6px}
+.level{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border-radius:100px; border:1px solid transparent}
+.level.Beginner{background:var(--resolve-tint); color:var(--resolve); border-color:var(--resolve-line)}
+.level.Intermediate{background:var(--warm-tint); color:var(--warm); border-color:var(--warm-line)}
+.level.Advanced{background:var(--cool-tint); color:var(--cool); border-color:var(--cool-line)}
+.solved-tag{margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--resolve); display:none; align-items:center; gap:5px}
+.card.done .solved-tag{display:flex}
+.card.done{border-color:var(--resolve-line)}
+.check{width:15px; height:15px}
+
+/* ---------- solve view ---------- */
+.back{
+  border:0; background:none; cursor:pointer; color:var(--ink-2);
+  font-family:var(--mono); font-size:12px; letter-spacing:.04em;
+  padding:6px 0; margin-bottom:14px; display:inline-flex; gap:7px; align-items:center;
+}
+.back:hover{color:var(--ink)}
+.p-head{margin-bottom:20px}
+.p-head .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.p-head h1{margin:8px 0 0; font-size:clamp(24px,5vw,34px); font-weight:600; letter-spacing:-.02em; line-height:1.08}
+
+/* step rail */
+.rail{display:flex; gap:0; margin:6px 0 26px; border:1px solid var(--line-2); border-radius:100px; padding:4px; background:var(--panel); overflow:hidden}
+.rail button{
+  flex:1; border:0; background:none; cursor:pointer; color:var(--ink-3);
+  font-family:var(--mono); font-size:11px; letter-spacing:.03em; padding:8px 4px;
+  border-radius:100px; white-space:nowrap; min-width:0;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.rail button .n{width:19px; height:19px; border-radius:50%; border:1px solid var(--line-2); display:inline-flex; align-items:center; justify-content:center; font-size:10px; flex:none}
+.rail button .lbl{overflow:hidden; text-overflow:ellipsis}
+.rail button[aria-current="true"]{background:var(--ink); color:var(--spark)}
+.rail button[aria-current="true"] .n{border-color:var(--spark)}
+.rail button.done{color:var(--resolve)}
+.rail button.done .n{border-color:var(--resolve-line); background:var(--resolve-tint)}
+@media(max-width:620px){.rail button .lbl{display:none} .rail button{padding:9px 4px}}
+
+.panel{
+  border:1px solid var(--line-2); background:var(--panel);
+  border-radius:var(--r); padding:clamp(18px,4vw,28px); box-shadow:var(--shadow);
+  animation:rise .3s cubic-bezier(.2,.7,.3,1) both;
+}
+.panel h2{font-size:20px; font-weight:600; letter-spacing:-.01em; margin:0 0 4px}
+.panel .kick{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); margin:0 0 14px}
+.panel p{color:var(--ink-2)}
+.lead{font-size:17px; color:var(--ink)!important}
+
+.btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:22px}
+.btn{
+  border:1px solid var(--ink); background:var(--ink); color:var(--spark);
+  font-family:var(--disp); font-weight:500; font-size:15px; cursor:pointer;
+  padding:11px 20px; border-radius:100px; display:inline-flex; align-items:center; gap:8px;
+  transition:transform .12s, opacity .12s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.ghost{background:none; color:var(--ink)}
+.btn.ghost:hover{background:var(--paper-2)}
+.btn:disabled{opacity:.4; cursor:not-allowed; transform:none}
+.btn .arr{font-family:var(--mono)}
+
+/* choices (identify step) */
+.choice{
+  display:block; width:100%; text-align:left; cursor:pointer;
+  border:1px solid var(--line-2); background:var(--panel); color:var(--ink);
+  border-radius:var(--r-sm); padding:14px 16px; margin-bottom:10px; font-size:15px;
+  transition:border-color .12s, background .12s;
+}
+.choice:hover{border-color:var(--line-2); background:var(--paper-2)}
+.choice[data-state="right"]{border-color:var(--resolve-line); background:var(--resolve-tint)}
+.choice[data-state="wrong"]{border-color:var(--warm-line); background:var(--warm-tint)}
+.choice[disabled]{cursor:default}
+.fb{margin-top:4px; font-size:14.5px; padding:12px 14px; border-radius:var(--r-sm); display:none}
+.fb.show{display:block}
+.fb.right{background:var(--resolve-tint); color:var(--resolve)}
+.fb.wrong{background:var(--warm-tint); color:var(--warm)}
+
+/* matrix cell signature */
+.matrix{
+  display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto 1fr;
+  gap:2px; margin:8px 0 20px; border:1px solid var(--line-2); border-radius:var(--r-sm);
+  overflow:hidden; background:var(--line-2);
+}
+.matrix>div{background:var(--panel); padding:14px 16px}
+.mcorner{font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--ink-3); text-transform:uppercase; display:flex; align-items:flex-end}
+.mcol{border-bottom:2px solid var(--cool)}
+.mrow{border-right:2px solid var(--warm); display:flex; align-items:center}
+.mcol .tag,.mrow .tag{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:3px}
+.mcol .tag{color:var(--cool)} .mrow .tag{color:var(--warm)}
+.mcol .val,.mrow .val{font-size:14px; font-weight:500; line-height:1.25}
+.mcell{background:var(--paper)!important; display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-height:64px}
+.pchip{
+  font-family:var(--mono); font-weight:700; font-size:13px; color:var(--ink);
+  background:var(--panel); border:1px solid var(--line-2); border-radius:100px;
+  padding:5px 11px; animation:pop .3s cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes pop{from{opacity:0; transform:scale(.7)}to{opacity:1; transform:none}}
+.sepbadge{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--resolve); background:var(--resolve-tint); border:1px solid var(--resolve-line); padding:5px 12px; border-radius:100px; margin-bottom:14px}
+.contra-box{border-left:3px solid var(--ink); padding:2px 0 2px 16px; margin:16px 0; font-size:17px; color:var(--ink)}
+.contra-box b.w{color:var(--warm)} .contra-box b.c{color:var(--cool)}
+
+/* principle cards (in solve + reference) */
+.plist{display:grid; grid-template-columns:1fr; gap:12px; margin-top:6px}
+.pcard{
+  border:1px solid var(--line-2); background:var(--panel); border-radius:var(--r-sm);
+  padding:15px 16px; display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:start;
+}
+.pcard.sel{border-color:var(--warm-line); background:var(--warm-tint)}
+.pcard .pnum{font-family:var(--mono); font-weight:700; font-size:20px; color:var(--warm); line-height:1; min-width:34px}
+.pcard h4{margin:0 0 3px; font-size:16px; font-weight:600}
+.pcard .why{color:var(--ink-2); font-size:14px; margin:0}
+.pcard .ex{color:var(--ink-3); font-size:13px; margin:6px 0 0; font-style:italic}
+.pcard.pick{cursor:pointer}
+.pcard.pick:hover{border-color:var(--warm-line)}
+.pickbox{width:20px; height:20px; border:1.5px solid var(--line-2); border-radius:5px; flex:none; display:inline-flex; align-items:center; justify-content:center; grid-row:1; margin-top:2px}
+.pcard.sel .pickbox{background:var(--warm); border-color:var(--warm)}
+.pcard.sel .pickbox svg{display:block} .pickbox svg{display:none; width:13px; height:13px}
+.picknote{font-family:var(--mono); font-size:11px; color:var(--ink-3); margin:14px 0 0}
+
+/* textarea */
+textarea{
+  width:100%; min-height:150px; resize:vertical; font-family:var(--disp); font-size:15.5px;
+  line-height:1.6; color:var(--ink); background:var(--paper); border:1px solid var(--line-2);
+  border-radius:var(--r-sm); padding:14px 15px; margin-top:6px;
+}
+textarea:focus{outline:2px solid var(--warm); outline-offset:1px; border-color:var(--warm)}
+.saved{font-family:var(--mono); font-size:11px; color:var(--resolve); opacity:0; transition:opacity .2s}
+.saved.show{opacity:1}
+
+/* model reveal */
+.reveal-gate{text-align:center; padding:10px 0}
+.model-note{border-top:1px solid var(--line); margin-top:20px; padding-top:18px}
+.model-note h3{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); margin:0 0 6px}
+.selfcheck{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px}
+.selfcheck .btn{font-size:14px; padding:9px 16px}
+
+/* principles reference */
+.search{width:100%; font-family:var(--disp); font-size:15px; padding:12px 15px; border:1px solid var(--line-2); border-radius:100px; background:var(--panel); color:var(--ink); margin-bottom:18px}
+.search:focus{outline:2px solid var(--warm); outline-offset:1px}
+@media(min-width:720px){.plist.ref{grid-template-columns:1fr 1fr}}
+
+.footer{margin-top:40px; padding-top:20px; border-top:1px solid var(--line-2); font-family:var(--mono); font-size:11px; color:var(--ink-3); line-height:1.7}
+.footer a{color:var(--ink-2)}
+
+.install-hint{display:none; align-items:center; gap:12px; background:var(--ink); color:var(--spark); border-radius:var(--r); padding:12px 16px; margin-bottom:22px; font-size:14px}
+.install-hint.show{display:flex}
+.install-hint button{margin-left:auto; border:1px solid var(--spark); background:none; color:var(--spark); border-radius:100px; padding:7px 15px; font-family:var(--mono); font-size:12px; cursor:pointer}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important; transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <button class="brand" onclick="go('')" aria-label="TRIZ Bench home">
+      <svg class="mk" viewBox="0 0 512 512" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#211E1A"/>
+        <polygon points="112,150 112,362 248,256" fill="#C87B23"/>
+        <polygon points="400,150 400,362 264,256" fill="#2E7A7E"/>
+        <circle cx="256" cy="256" r="46" fill="#F2EDE1"/>
+        <circle cx="256" cy="256" r="30" fill="#211E1A"/>
+        <circle cx="256" cy="256" r="17" fill="#F2EDE1"/>
+      </svg>
+      <span class="wordmark">TRIZ Bench <small>/ resolve</small></span>
+    </button>
+    <nav class="nav">
+      <button onclick="go('')" data-nav="library">Problems</button>
+      <button onclick="go('#/principles')" data-nav="principles">40 Principles</button>
+    </nav>
+  </div>
+</header>
+
+<main><div class="wrap" id="app"></div></main>
+
+<script>
+/* ============================ DATA ============================ */
+
+// Altshuller's 39 engineering parameters (index+1 = parameter number)
+const PARAMS=["Weight of moving object","Weight of stationary object","Length of moving object","Length of stationary object","Area of moving object","Area of stationary object","Volume of moving object","Volume of stationary object","Speed","Force / torque","Stress or pressure","Shape","Stability of composition","Strength","Duration of action (moving)","Duration of action (stationary)","Temperature","Illumination intensity","Energy use (moving)","Energy use (stationary)","Power","Loss of energy","Loss of substance","Loss of information","Loss of time","Quantity of substance","Reliability","Measurement accuracy","Manufacturing precision","External harm affecting object","Harm generated by object","Ease of manufacture","Ease of operation","Ease of repair","Adaptability / versatility","Device complexity","Difficulty of detecting / measuring","Extent of automation","Productivity"];
+
+// The 40 inventive principles
+const PRINCIPLES=[
+ {n:1,name:"Segmentation",why:"Divide an object into independent parts; make it sectional or modular.",ex:"Modular furniture; stranded cable; a truss instead of a solid bar."},
+ {n:2,name:"Taking out",why:"Separate an interfering part — or pull out the only useful part.",ex:"Put the noisy compressor outside; fibre-optics pipe light from a remote source."},
+ {n:3,name:"Local quality",why:"Let different parts work in the conditions best suited to each.",ex:"Pencil with an eraser; graded structure; ribs only where strength is needed."},
+ {n:4,name:"Asymmetry",why:"Replace a symmetric form with an asymmetric one.",ex:"Asymmetric funnel; directional tyre tread."},
+ {n:5,name:"Merging",why:"Bring identical or adjacent operations/objects together.",ex:"Dual-blade razor; parallel processors."},
+ {n:6,name:"Universality",why:"Make one part do several jobs so others can be removed.",ex:"Sofa-bed; multi-tool."},
+ {n:7,name:"Nested doll",why:"Place one object inside another, or make it retract.",ex:"Telescoping antenna; measuring cups; retractable tape."},
+ {n:8,name:"Anti-weight",why:"Compensate mass with lift or buoyancy or a supporting force.",ex:"Aerofoil lift; hydrofoil; counterweighted crane."},
+ {n:9,name:"Preliminary anti-action",why:"Pre-load an opposing stress before the harmful load arrives.",ex:"Pre-stressed concrete; pre-tensioned bolts."},
+ {n:10,name:"Prior action",why:"Do the required change fully or partly in advance.",ex:"Pre-pasted wallpaper; perforated tear lines."},
+ {n:11,name:"Beforehand cushioning",why:"Prepare backups in advance to offset low reliability.",ex:"Airbags; safety net; reserve parachute."},
+ {n:12,name:"Equipotentiality",why:"Remove the need to raise or lower things against gravity.",ex:"Canal locks; a service pit under a car."},
+ {n:13,name:"The other way round",why:"Invert the action; make the fixed part move and vice versa; turn it upside down.",ex:"Moving walkway; cool the tool not the workpiece; upside-down bottle."},
+ {n:14,name:"Spheroidality",why:"Use curves, rollers, balls instead of straight lines and flats.",ex:"Ballpoint pen; arch; ball bearing."},
+ {n:15,name:"Dynamics",why:"Make the object or its conditions adjustable and adaptive.",ex:"Adjustable steering column; flexible endoscope; articulated bus."},
+ {n:16,name:"Partial or excessive action",why:"If exactly 100% is hard, do a little less or a little more, then trim.",ex:"Overspray then wipe; overfill then level."},
+ {n:17,name:"Another dimension",why:"Move into 2D/3D, tilt, stack, or use the far side.",ex:"Multi-storey parking; stacked chips; a double wall."},
+ {n:18,name:"Mechanical vibration",why:"Oscillate the object; use resonance or ultrasound.",ex:"Ultrasonic cleaning; vibrating conveyor."},
+ {n:19,name:"Periodic action",why:"Use pulses instead of a continuous action; use the pauses.",ex:"Hammer drill; pulsed watering; PWM."},
+ {n:20,name:"Continuity of useful action",why:"Keep every part working at full load; remove idle time.",ex:"Flywheel storage; printing on both passes."},
+ {n:21,name:"Skipping",why:"Run a harmful or hazardous stage at high speed to limit its effect.",ex:"High-speed dental drill; flash pasteurisation."},
+ {n:22,name:"Blessing in disguise",why:"Turn a harmful factor into a useful one.",ex:"Waste-heat recovery; turbocharger driven by exhaust."},
+ {n:23,name:"Feedback",why:"Introduce or improve feedback.",ex:"Thermostat; closed-loop control; autofocus."},
+ {n:24,name:"Intermediary",why:"Use a carrier or a temporary, easily-removed intermediary.",ex:"Catalyst; pot holder; carrier gas."},
+ {n:25,name:"Self-service",why:"Make the object serve or repair itself using its own waste.",ex:"Self-cleaning oven; self-sharpening blade."},
+ {n:26,name:"Copying",why:"Use a cheap or virtual copy instead of the fragile or costly original.",ex:"Simulation; photogrammetry; digital twin."},
+ {n:27,name:"Cheap short-living objects",why:"Replace an expensive durable object with many cheap disposables.",ex:"Disposable syringe; paper cup."},
+ {n:28,name:"Mechanics substitution",why:"Replace a mechanical means with an optical, acoustic, thermal, or field-based one.",ex:"Magnetic levitation; optical sensing; drive by field."},
+ {n:29,name:"Pneumatics & hydraulics",why:"Use gas or liquid parts instead of solid ones.",ex:"Air cushion; hydraulic damper; inflatable structure."},
+ {n:30,name:"Flexible shells & thin films",why:"Use membranes and thin films; isolate with them.",ex:"Greenhouse film; blister pack; membrane."},
+ {n:31,name:"Porous materials",why:"Make it porous, or fill the pores with a useful substance.",ex:"Sintered filter; oil-impregnated bearing; foam insulation."},
+ {n:32,name:"Colour changes",why:"Change colour or transparency; add markers to reveal state.",ex:"Transparent dressing; litmus indicator."},
+ {n:33,name:"Homogeneity",why:"Make interacting objects from the same material to avoid mismatch.",ex:"Same-material weld; ice mould made of ice."},
+ {n:34,name:"Discarding & recovering",why:"Discard spent parts, or restore consumables during use.",ex:"Rocket stage separation; dissolving capsule."},
+ {n:35,name:"Parameter changes",why:"Change physical state, concentration, flexibility, temperature, or density.",ex:"Liquefy gas to ship it (LNG); shape-memory alloy; tempering."},
+ {n:36,name:"Phase transitions",why:"Exploit effects of a phase change — volume, heat, structure.",ex:"Heat pipe; steam power; nitinol transformation."},
+ {n:37,name:"Thermal expansion",why:"Use expansion or contraction of materials; use bimetals.",ex:"Bimetallic thermostat; shrink-fit assembly."},
+ {n:38,name:"Enriched atmosphere",why:"Use an enriched or more active surrounding medium.",ex:"Oxy-fuel cutting; ozone treatment."},
+ {n:39,name:"Inert atmosphere",why:"Replace the normal environment with an inert one or a vacuum.",ex:"Inert-gas welding; vacuum packing; argon-filled glazing."},
+ {n:40,name:"Composite materials",why:"Replace a uniform material with a composite or multi-material.",ex:"Carbon-fibre; reinforced concrete; laminate."},
+];
+const PMAP=Object.fromEntries(PRINCIPLES.map(p=>[p.n,p]));
+const SEP={space:"Separate in SPACE",time:"Separate in TIME",condition:"Separate on CONDITION",parts:"Separate whole vs PARTS"};
+
+// Curated problems. Recommended principles are hand-picked and matched to real, known solutions.
+const PROBLEMS=[
+ {id:"coffee",title:"The cup that burns your hand",domain:"Everyday",level:"Beginner",
+  teaser:"Keep the drink hot without scalding the person holding it.",
+  brief:"A takeaway cup of coffee has to be hot enough to enjoy — but the paper wall gets so hot that people can barely hold it. Turning the drink down isn't an option. How do you keep the contents hot and the grip cool?",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"The drink should be hot to enjoy, but the surface you touch should be cool to hold safely.",ok:true,fb:"Exactly. The same system needs 'hot' and 'not hot' at once — a physical contradiction. That points to separating the property in space."},
+    {t:"The cup should be cheap but also look premium.",ok:false,fb:"That's a cost/quality trade-off, not the burn. Focus on the temperature you feel versus the temperature you drink."},
+    {t:"The drink should stay hot for hours but also cool fast enough to sip.",ok:false,fb:"Tempting, but the safety issue is the surface at your hand, not how fast it cools. Look at where the heat reaches you."}]},
+  contra:{physical:["The liquid must be ",["w","HOT"]," (to drink) while the surface you touch must be ",["c","NOT hot"]," (to be safe)."],
+    improve:{id:17,name:"Temperature (of drink)"},worsen:{id:30,name:"Harm to the person"},sep:"space"},
+  principles:[{n:3,why:"Let the outer wall do a different job from the inner wall."},{n:17,why:"Go into the wall's thickness — an air gap in another dimension."},{n:2,why:"Take the heat path to your hand out of the picture."},{n:31,why:"An insulating foamed sleeve traps air in pores."}],
+  model:"A double-walled cup, or a corrugated sleeve, separates the two temperatures in space: an air gap sits between an inner wall touching the hot liquid and an outer wall touching your hand. Same drink temperature, cool grip — no compromise.",
+  ifr:"Ideal result: the cup keeps the drink hot yet never feels hot, with nothing bolted on. The resolving resource — a thin air gap — is nearly free and already implied by the cup's own wall."},
+
+ {id:"gear",title:"Wheels that shouldn't be there",domain:"Aerospace",level:"Beginner",
+  teaser:"Landing needs wheels; cruising is ruined by them.",
+  brief:"An aircraft needs wheels to take off and land. But in cruise those same wheels hang in the airstream, adding drag and weight for the entire flight. How can the wheels be there for the ground and gone in the air?",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"The wheels must be there to land, but not there in cruise where they add drag and weight.",ok:true,fb:"Right — 'present' and 'absent' at different moments. A physical contradiction resolved by separating in time."},
+    {t:"The aircraft should fly fast but also land slowly.",ok:false,fb:"That's a speed-envelope issue handled by flaps. Here the culprit is the wheels themselves — useful sometimes, harmful otherwise."},
+    {t:"The gear should be strong but also lightweight.",ok:false,fb:"A real trade-off, but not the core one. Ask when the gear helps and when it only hurts."}]},
+  contra:{physical:["The gear must ",["w","EXIST"]," (to land) and ",["c","NOT EXIST"]," (in cruise, where it adds drag and weight)."],
+    improve:{id:27,name:"Safe landing"},worsen:{id:9,name:"Speed"},sep:"time"},
+  principles:[{n:15,why:"Let the geometry change with the phase of flight."},{n:34,why:"Stow the part when it isn't doing useful work."},{n:7,why:"Retract it inside the fuselage or wing."},{n:10,why:"Deploy it in advance of touchdown."}],
+  model:"Retractable landing gear resolves the contradiction in time: the wheels are present exactly when needed and folded away otherwise. The same object is 'there' and 'not there' at different moments of the flight.",
+  ifr:"Ideal result: the wheels appear only for the seconds they're useful and vanish the rest of the flight. The airframe's internal volume is the free resource that stores them."},
+
+ {id:"ketchup",title:"The last of the ketchup",domain:"Everyday",level:"Beginner",
+  teaser:"It has to pour easily — and it refuses to leave the bottle.",
+  brief:"Sauce in a bottle needs to flow out when you want it, yet it clings to the walls and hides in the bottom, especially as the bottle empties. How do you get every drop out without a struggle?",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"The sauce must flow out easily, yet it clings to the bottle and won't leave.",ok:true,fb:"Yes — it needs to be 'easy to move' and 'stuck' at once. A physical contradiction about the very same stuff."},
+    {t:"The bottle should be big but also fit the fridge door.",ok:false,fb:"Storage size isn't the conflict. Focus on the sauce moving versus sticking."},
+    {t:"The sauce should taste strong but also mild.",ok:false,fb:"Flavour isn't the issue. It's getting every drop out."}]},
+  contra:{physical:["The contents must ",["w","FLOW freely"]," (to pour) yet stay ",["c","positioned and held"]," — hard as the bottle empties."],
+    improve:{id:23,name:"Waste left behind"},worsen:{id:33,name:"Ease of operation"},sep:"condition"},
+  principles:[{n:13,why:"Store it upside-down so gravity pre-positions the sauce."},{n:10,why:"Have it already sitting at the cap, ready to go."},{n:31,why:"A slippery, liquid-impregnated inner surface so nothing sticks."},{n:29,why:"Squeeze — drive the flow with pressure."}],
+  model:"Two well-known resolutions: the inverted bottle with a valve cap (Heinz) lets gravity pre-position every drop at the opening; or a slippery liquid-impregnated coating (LiquiGlide) makes the interior so non-stick the sauce simply slides out. Either way, 'flows' and 'stays put' stop fighting.",
+  ifr:"Ideal result: every drop leaves with no shaking. Gravity — already present — is the resource; you just reorient the bottle to recruit it for free."},
+
+ {id:"beam",title:"Lighter, yet stronger",domain:"Structures",level:"Intermediate",
+  teaser:"Add strength and you add mass — but this beam has to move.",
+  brief:"A structural member on a moving machine must carry a bigger load, so the obvious move is to make it stronger. But stronger usually means heavier, and this beam swings — every extra kilogram costs energy and speed. Raise strength without paying in mass.",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"Making the beam stronger makes it heavier — and it's a moving part, so weight hurts.",ok:true,fb:"Yes: improve Strength, worsen Weight of a moving object. A classic technical contradiction — the matrix has a cell for exactly this."},
+    {t:"The beam should be cheap but also precise.",ok:false,fb:"Not the conflict here. Stay on the mechanical pair: strength versus mass."},
+    {t:"The beam should be long but also short.",ok:false,fb:"Length isn't the driver. The tension is between carrying load and staying light."}]},
+  contra:{physical:["The beam must be ",["w","STRONG"]," (carry load) yet ",["c","LIGHT"]," (low mass) — normally you can't raise one without the other."],
+    improve:{id:14,name:"Strength"},worsen:{id:1,name:"Weight of moving object"},sep:null},
+  principles:[{n:1,why:"Break the solid into a truss or lattice — material only on the load path."},{n:40,why:"Stiff fibres in a light matrix carry the load at low mass."},{n:8,why:"Shape it so it generates its own supporting forces."},{n:15,why:"Adapt the cross-section to where stress actually is."}],
+  model:"The winning move is to place material only where stress flows: an I-beam, a honeycomb sandwich, a topology-optimised lattice, or a carbon-fibre composite. Geometry and composite reinforcement buy strength at a fraction of the mass — the trade-off curve is escaped, not balanced.",
+  ifr:"Ideal result: the beam carries its load with almost no mass of its own. The free resource is the stress field itself — let it tell you where material is truly needed, and remove the rest."},
+
+ {id:"exo",title:"Torque at the elbow, mass off the arm",domain:"Rehab robotics",level:"Intermediate",
+  teaser:"The motor has to act at the joint — but must not weigh the joint down.",
+  brief:"A wearable elbow exoskeleton must deliver strong assistive torque at the joint. The direct answer — a bigger motor at the elbow — loads the far end of the limb with exactly the mass you don't want a weak arm to carry. Deliver the torque without the mass.",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"Torque has to be delivered at the elbow, but a motor at the elbow loads the limb with unwanted mass.",ok:true,fb:"Exactly the physical contradiction: the actuator must be 'at the joint' and 'not at the joint'. Separate it in space."},
+    {t:"The exoskeleton should be powerful but also quiet.",ok:false,fb:"Noise isn't the wearability core here. The problem is where the mass sits."},
+    {t:"The device should be rigid but also comfortable.",ok:false,fb:"Comfort matters, but the sharp conflict is torque-at-the-joint versus mass-at-the-joint."}]},
+  contra:{physical:["The actuator must be ",["w","AT the elbow"]," (to deliver torque there) and ",["c","NOT at the elbow"]," (to keep distal mass low)."],
+    improve:{id:10,name:"Force / torque"},worsen:{id:1,name:"Weight of moving object"},sep:"space"},
+  principles:[{n:2,why:"Relocate the heavy motor away from the joint."},{n:28,why:"Transmit the effort by cable or field, not a local motor."},{n:1,why:"Split actuation from transmission."},{n:13,why:"Drive the joint from the trunk instead of at the joint."}],
+  model:"Remote (proximal) actuation: mount the motor on the torso or a backpack and transmit force to the elbow through a Bowden cable or tendon, as soft exosuits do. Torque is present at the joint while the motor's mass is absent from the limb — separation in space.",
+  ifr:"Ideal result: torque appears at the elbow with no motor at the elbow. The already-carried torso is the free mounting surface; worn structure routes the force to where it's needed."},
+
+ {id:"fdm",title:"Strong print, fast print",domain:"Additive mfg.",level:"Intermediate",
+  teaser:"Fine, dense settings make it strong — and painfully slow.",
+  brief:"An FDM 3D-printed part must survive real loads, so you reach for thin layers and dense infill. Both make the print strong — and slow. Deadlines don't care. Get the strength without the print-time penalty.",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"Fine layers and dense infill make the part strong but slow to print.",ok:true,fb:"Right: improve Strength, worsen Productivity. A technical contradiction you can attack locally instead of globally."},
+    {t:"The printer should be cheap but also large.",ok:false,fb:"Machine cost isn't the conflict. Stay with strength versus print time."},
+    {t:"The part should be smooth but also colourful.",ok:false,fb:"Appearance isn't the driver. The tension is strength against speed."}]},
+  contra:{physical:["The print must be ",["w","STRONG"]," yet ",["c","FAST"]," — dense fine settings raise quality but cost time."],
+    improve:{id:14,name:"Strength"},worsen:{id:39,name:"Productivity"},sep:null},
+  principles:[{n:3,why:"Dense, fine deposition only where the part is loaded; coarse and fast elsewhere."},{n:1,why:"Zone the infill into regions."},{n:10,why:"Orient and pre-plan tool-paths for the load case in advance."},{n:35,why:"Tune temperature, speed and flow to the sweet spot."}],
+  model:"Grade the process across the part: adaptive layer height and variable infill put fine, dense material only along the load paths, with coarse fast fill everywhere else. A designed-experiment or surrogate search (e.g. Taguchi) locates the parameter sweet spot so strength and throughput rise together instead of trading off.",
+  ifr:"Ideal result: strong exactly where it must be, fast everywhere else. The part's own load map is the free resource that decides where it's worth spending time."},
+
+ {id:"crash",title:"Rigid and soft at once",domain:"Automotive safety",level:"Advanced",
+  teaser:"Protect the cabin by being hard — absorb the crash by being soft.",
+  brief:"In a collision the car body must protect the people inside, which argues for maximum rigidity. But rigid structures transmit the impact straight to the occupants; absorbing the energy needs the structure to give way. The body must be both hard and soft.",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"The body must be rigid to protect the cabin, but soft enough to absorb the crash energy.",ok:true,fb:"Exactly — 'rigid' and 'not rigid' in one structure. Separate the property in space."},
+    {t:"The car should be fast but also fuel-efficient.",ok:false,fb:"Performance isn't the safety conflict. It's stiffness for protection versus softness for absorption."},
+    {t:"The car should be cheap but also luxurious.",ok:false,fb:"Not the crash problem. Focus on where the structure must be hard and where it must give."}]},
+  contra:{physical:["The structure must be ",["w","RIGID"]," (protect occupants) and ",["c","DEFORMABLE"]," (absorb impact energy) at once."],
+    improve:{id:14,name:"Strength (cabin)"},worsen:{id:31,name:"Force transmitted to occupants"},sep:"space"},
+  principles:[{n:3,why:"Different zones, different stiffness."},{n:1,why:"Split the body into a hard cell and soft ends."},{n:9,why:"Build in controlled collapse ahead of time."},{n:15,why:"Let the front give way progressively."}],
+  model:"A rigid passenger safety cell surrounded by soft crumple zones. Rigidity and softness coexist because they live in different regions: the ends fold to eat the energy while the cage around the occupants stays intact. Separation in space.",
+  ifr:"Ideal result: unbreakable around people, sacrificial everywhere else. The vehicle's own front and rear volume is the resource spent to protect the centre."},
+
+ {id:"stent",title:"Small going in, wide once there",domain:"Biomedical",level:"Advanced",
+  teaser:"Thread it through a vessel tiny and floppy; hold the vessel open firm and wide.",
+  brief:"A vascular stent has to travel through narrow, winding vessels on a thin catheter — so it must be small and flexible. Once in place it has to scaffold the vessel open against inward pressure — so it must be large and rigid. One device, opposite demands.",
+  identify:{q:"Where is the real conflict?",options:[
+    {t:"It must be small and flexible to be delivered, then large and rigid to hold a vessel open.",ok:true,fb:"Right — opposite properties needed at different times. Separate in time, ideally with a phase change."},
+    {t:"The stent should be cheap but also sterile.",ok:false,fb:"Not the mechanical conflict. It's flexible-in-transit versus rigid-in-place."},
+    {t:"The stent should be visible but also invisible on imaging.",ok:false,fb:"Imaging isn't the core issue. Focus on the shape it needs while travelling versus while working."}]},
+  contra:{physical:["The stent must be ",["w","SMALL & FLEXIBLE"]," (to be delivered) and ",["c","LARGE & RIGID"]," (to scaffold the vessel)."],
+    improve:{id:14,name:"Scaffolding strength"},worsen:{id:35,name:"Deliverability"},sep:"time"},
+  principles:[{n:35,why:"Use a material whose stiffness and shape change on cue."},{n:36,why:"Exploit a phase change triggered inside the body."},{n:15,why:"Let the device reconfigure after placement."},{n:1,why:"A mesh of cells folds small and opens wide."}],
+  model:"A self-expanding nitinol stent. Compressed and flexible on the catheter, it snaps to a rigid open scaffold once released and warmed to body temperature — a shape-memory / superelastic phase transition. The same object holds opposite properties at different times, and the trigger is free body heat. Separation in time.",
+  ifr:"Ideal result: tiny and floppy going in, wide and firm once there, changing state on its own. Body temperature is the resource that flips it — no motor, no tool."},
+];
+const PBYID=Object.fromEntries(PROBLEMS.map(p=>[p.id,p]));
+
+const STEPS=["Brief","Contradiction","Principles","Your idea","Model"];
+
+/* ============================ STATE ============================ */
+const LS_KEY="trizbench.v1";
+let store={solved:{},sol:{}};
+try{const s=JSON.parse(localStorage.getItem(LS_KEY)); if(s) store=Object.assign(store,s);}catch(e){}
+function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify(store));}catch(e){}}
+
+let ss={}; // per-session solve state, keyed by problem id
+
+/* ============================ ROUTER ============================ */
+function go(hash){ if(location.hash===hash){route();} else {location.hash=hash;} }
+window.addEventListener('hashchange',route);
+function route(){
+  const h=location.hash;
+  document.querySelectorAll('.nav [data-nav]').forEach(b=>b.setAttribute('aria-current','false'));
+  window.scrollTo(0,0);
+  if(h.startsWith('#/solve/')){ renderSolve(h.slice('#/solve/'.length)); return; }
+  if(h==='#/principles'){ q('[data-nav=principles]').setAttribute('aria-current','true'); renderPrinciples(); return; }
+  q('[data-nav=library]').setAttribute('aria-current','true'); renderLibrary();
+}
+function q(s,el=document){return el.querySelector(s);}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ============================ LIBRARY ============================ */
+let filter="All";
+function renderLibrary(){
+  const app=q('#app');
+  const levels=["All","Beginner","Intermediate","Advanced"];
+  app.innerHTML=`
+   <section class="view">
+    <div class="install-hint" id="installHint">
+      <span>Install TRIZ Bench for offline use and a home-screen icon.</span>
+      <button id="installBtn">Install</button>
+    </div>
+    <div class="hero">
+      <h1>Every hard problem hides a <span class="pole-w">contradiction</span>.<br>Find it, then <span class="pole-c">resolve</span> it.</h1>
+      <p>TRIZ says inventive solutions aren't luck — they follow patterns found across a million patents. Pick a problem, name the contradiction, look up the principles that have cracked it before, and try your own solution before the model answer.</p>
+      <div class="legend">
+        <span><span class="dot w"></span><b>what you want to improve</b></span>
+        <span><span class="dot c"></span><b>what gets worse</b></span>
+        <span><span class="dot r"></span><b>resolved — no compromise</b></span>
+      </div>
+    </div>
+    <div class="chips" role="group" aria-label="Filter by level">
+      ${levels.map(l=>`<button class="chip" data-lv="${l}" aria-pressed="${l===filter}">${l}</button>`).join('')}
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="footer">
+      TRIZ Bench · a teaching tool for inventive problem solving. Recommended principles are curated per problem, not a full contradiction-matrix lookup.<br>
+      Works offline once loaded · <a href="#/principles" onclick="event.preventDefault();go('#/principles')">Browse all 40 principles →</a>
+    </div>
+   </section>`;
+  app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{filter=c.dataset.lv; renderLibrary();});
+  const grid=q('#grid');
+  PROBLEMS.filter(p=>filter==="All"||p.level===filter).forEach(p=>{
+    const done=!!store.solved[p.id];
+    const el=document.createElement('button');
+    el.className='card'+(done?' done':'');
+    el.innerHTML=`
+      <span class="eyebrow">${esc(p.domain)}</span>
+      <h3>${esc(p.title)}</h3>
+      <p>${esc(p.teaser)}</p>
+      <div class="foot">
+        <span class="level ${p.level}">${p.level}</span>
+        <span class="solved-tag"><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>Solved</span>
+      </div>`;
+    el.onclick=()=>go('#/solve/'+p.id);
+    grid.appendChild(el);
+  });
+  setupInstall();
+}
+
+/* ============================ SOLVE ============================ */
+function renderSolve(id){
+  const p=PBYID[id];
+  if(!p){go('');return;}
+  if(!ss[id]) ss[id]={step:0,pick:null,revealed:false,selected:new Set(),modelShown:false};
+  const s=ss[id];
+  const app=q('#app');
+  app.innerHTML=`
+   <section class="view">
+    <button class="back" onclick="go('')"><span class="arr">←</span> All problems</button>
+    <div class="p-head">
+      <div class="eyebrow"><span>${esc(p.domain)}</span><span class="level ${p.level}">${p.level}</span></div>
+      <h1>${esc(p.title)}</h1>
+    </div>
+    <div class="rail" id="rail" role="tablist">
+      ${STEPS.map((t,i)=>`<button role="tab" data-step="${i}"><span class="n">${i+1}</span><span class="lbl">${t}</span></button>`).join('')}
+    </div>
+    <div id="stepHost"></div>
+   </section>`;
+  q('#rail').querySelectorAll('button').forEach(b=>b.onclick=()=>{s.step=+b.dataset.step; paintSolve(id);});
+  paintSolve(id);
+}
+
+function paintSolve(id){
+  const p=PBYID[id], s=ss[id];
+  // rail states
+  q('#rail').querySelectorAll('button').forEach((b,i)=>{
+    b.setAttribute('aria-current', i===s.step ? 'true':'false');
+    b.classList.toggle('done', stepDone(id,i) && i!==s.step);
+  });
+  const host=q('#stepHost');
+  host.innerHTML=STEP_RENDERERS[s.step](id);
+  STEP_WIRE[s.step] && STEP_WIRE[s.step](id);
+}
+function stepDone(id,i){
+  const s=ss[id];
+  if(i===0) return s.step>0;
+  if(i===1) return s.pick!=null && PBYID[id].identify.options[s.pick].ok;
+  if(i===2) return s.revealed;
+  if(i===3) return !!(store.sol[id]&&store.sol[id].trim());
+  if(i===4) return s.modelShown;
+  return false;
+}
+function nav(id,prev,next,nextLabel,nextDisabled){
+  const s=ss[id];
+  return `<div class="btnrow">
+    ${prev!=null?`<button class="btn ghost" onclick="ss['${id}'].step=${prev};paintSolve('${id}')"><span class="arr">←</span> Back</button>`:''}
+    ${next!=null?`<button class="btn" ${nextDisabled?'disabled':''} onclick="ss['${id}'].step=${next};paintSolve('${id}')">${nextLabel||'Next'} <span class="arr">→</span></button>`:''}
+  </div>`;
+}
+
+const STEP_RENDERERS={
+ // 0 — Brief
+ 0:(id)=>{const p=PBYID[id];return `<div class="panel">
+    <p class="kick">Step 1 · The problem</p>
+    <p class="lead">${esc(p.brief)}</p>
+    <p style="color:var(--ink-3);font-size:14px;margin-top:16px">Before jumping to solutions, TRIZ asks you to state the conflict underneath — the thing that makes this hard. That's next.</p>
+    ${nav(id,null,1,'Frame the contradiction',false)}
+  </div>`;},
+
+ // 1 — Identify (MCQ)
+ 1:(id)=>{const p=PBYID[id],s=ss[id];const answered=s.pick!=null;
+   return `<div class="panel">
+    <p class="kick">Step 2 · Find the contradiction</p>
+    <h2>${esc(p.identify.q)}</h2>
+    <div id="choices" style="margin-top:14px">
+      ${p.identify.options.map((o,i)=>`<button class="choice" data-i="${i}" ${answered?'disabled':''}
+         ${answered?`data-state="${o.ok?'right':(i===s.pick?'wrong':'')}"`:''}>${esc(o.t)}</button>`).join('')}
+    </div>
+    <div class="fb ${answered?(p.identify.options[s.pick].ok?'right show':'wrong show'):''}" id="fb">${answered?esc(p.identify.options[s.pick].fb):''}</div>
+    ${answered?contraBlock(p):''}
+    ${nav(id,0,2,'See the toolkit',!(answered&&p.identify.options[s.pick].ok))}
+    ${answered&&!p.identify.options[s.pick].ok?`<p class="picknote">Not quite the core conflict — pick again to move on, or reconsider which two things are really fighting.</p>`:''}
+  </div>`;},
+
+ // 2 — Principles / matrix cell
+ 2:(id)=>{const p=PBYID[id],s=ss[id];
+   return `<div class="panel">
+    <p class="kick">Step 3 · Abstract → known principles</p>
+    <h2>Look up the contradiction</h2>
+    <p>TRIZ maps your specific clash onto a standard one, then hands you the inventive principles that have resolved it before. Here is this problem's cell.</p>
+    ${matrixCell(p,s.revealed)}
+    ${!s.revealed?`<div class="reveal-gate"><button class="btn" id="revealBtn">Reveal the principles <span class="arr">→</span></button></div>`:`
+      <p style="margin-top:20px">Tap the principles you think you'll use — then draft your own solution in the next step.</p>
+      <div class="plist" id="plist">
+        ${p.principles.map(pr=>principleCard(PMAP[pr.n],pr.why,true,s.selected.has(pr.n))).join('')}
+      </div>`}
+    ${nav(id,1,3, s.revealed?'Draft my solution':'Draft my solution', !s.revealed)}
+  </div>`;},
+
+ // 3 — Your idea
+ 3:(id)=>{const p=PBYID[id],s=ss[id];const saved=store.sol[id]||'';
+   const chosen=[...s.selected];
+   return `<div class="panel">
+    <p class="kick">Step 4 · Your solution</p>
+    <h2>Resolve it in your own words</h2>
+    <p>Use the principles as prompts. How would you make the two sides stop fighting? Describe your idea — one good paragraph is plenty.</p>
+    ${chosen.length?`<p style="font-family:var(--mono);font-size:12px;color:var(--ink-3)">Your picks: ${chosen.sort((a,b)=>a-b).map(n=>`#${n} ${esc(PMAP[n].name)}`).join(' · ')}</p>`:''}
+    <textarea id="sol" placeholder="e.g. Separate the two properties in space by…">${esc(saved)}</textarea>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+      <button class="btn ghost" id="saveBtn" style="font-size:14px;padding:9px 16px">Save draft</button>
+      <span class="saved" id="savedMsg">saved</span>
+    </div>
+    ${nav(id,2,4,'Compare with the model',false)}
+  </div>`;},
+
+ // 4 — Model
+ 4:(id)=>{const p=PBYID[id],s=ss[id];const saved=(store.sol[id]||'').trim();
+   if(!s.modelShown){
+     return `<div class="panel">
+       <p class="kick">Step 5 · Model solution</p>
+       <h2>Ready to compare?</h2>
+       <p>${saved?'Here\'s your draft. Reveal a worked resolution and see how the principles play out — there\'s rarely just one right answer.':'You can reveal the model now, though trying your own idea first (Step 4) makes it stick better.'}</p>
+       ${saved?`<div class="contra-box" style="border-color:var(--warm)"><b>Your idea:</b> ${esc(saved)}</div>`:''}
+       <div class="reveal-gate"><button class="btn" id="modelBtn">Reveal the model solution <span class="arr">→</span></button></div>
+       ${nav(id,3,null)}
+     </div>`;
+   }
+   return `<div class="panel">
+     <p class="kick">Step 5 · Model solution</p>
+     ${saved?`<div class="contra-box" style="border-color:var(--warm)"><b>Your idea:</b> ${esc(saved)}</div>`:''}
+     <h2>A worked resolution</h2>
+     ${p.contra.sep?`<span class="sepbadge">${SEP[p.contra.sep]}</span>`:''}
+     <p class="lead">${esc(p.model)}</p>
+     <div class="plist" style="margin-top:16px">
+       ${p.principles.map(pr=>principleCard(PMAP[pr.n],pr.why,false,false)).join('')}
+     </div>
+     <div class="model-note">
+       <h3>Ideal final result &amp; resources</h3>
+       <p>${esc(p.ifr)}</p>
+     </div>
+     <div class="model-note">
+       <h3>How did you do?</h3>
+       <p style="margin:0 0 6px">Did your idea land on a similar principle, or find a different valid route?</p>
+       <div class="selfcheck">
+         <button class="btn" id="solvedBtn">${store.solved[id]?'✓ Marked solved':'Mark as solved'}</button>
+         <button class="btn ghost" onclick="go('')">Try another problem</button>
+       </div>
+     </div>
+   </div>`;},
+};
+
+const STEP_WIRE={
+ 1:(id)=>{const p=PBYID[id],s=ss[id];
+   q('#choices')?.querySelectorAll('.choice').forEach(b=>{
+     if(s.pick!=null)return;
+     b.onclick=()=>{s.pick=+b.dataset.i; paintSolve(id);};
+   });},
+ 2:(id)=>{const s=ss[id],p=PBYID[id];
+   const rb=q('#revealBtn'); if(rb) rb.onclick=()=>{s.revealed=true; paintSolve(id);};
+   if(s.revealed){
+     q('#plist')?.querySelectorAll('.pcard.pick').forEach(c=>{
+       c.onclick=()=>{const n=+c.dataset.n; if(s.selected.has(n))s.selected.delete(n); else s.selected.add(n); c.classList.toggle('sel');};
+     });
+   }},
+ 3:(id)=>{
+   const ta=q('#sol'), btn=q('#saveBtn'), msg=q('#savedMsg');
+   const save=()=>{store.sol[id]=ta.value; persist(); msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'),1400);};
+   btn.onclick=save;
+   let t; ta.oninput=()=>{clearTimeout(t); t=setTimeout(()=>{store.sol[id]=ta.value; persist();},600);};
+ },
+ 4:(id)=>{const s=ss[id];
+   const mb=q('#modelBtn'); if(mb) mb.onclick=()=>{s.modelShown=true; paintSolve(id);};
+   const sb=q('#solvedBtn'); if(sb) sb.onclick=()=>{store.solved[id]=true; persist(); sb.textContent='✓ Marked solved';};
+ },
+};
+
+function contraBlock(p){
+  const parts=p.contra.physical.map(x=>Array.isArray(x)?`<b class="${x[0]}">${esc(x[1])}</b>`:esc(x)).join('');
+  return `<div class="contra-box">${parts}</div>`;
+}
+function matrixCell(p,revealed){
+  const imp=p.contra.improve, wor=p.contra.worsen;
+  return `<div class="matrix">
+    <div class="mcorner">TRIZ<br>matrix</div>
+    <div class="mcol"><span class="tag">Worsens →</span><span class="val">#${wor.id} ${esc(wor.name)}</span></div>
+    <div class="mrow"><div><span class="tag">Improve ↓</span><span class="val">#${imp.id} ${esc(imp.name)}</span></div></div>
+    <div class="mcell">${revealed
+      ? p.principles.map((pr,i)=>`<span class="pchip" style="animation-delay:${i*70}ms">#${pr.n}</span>`).join('')
+      : `<span style="font-family:var(--mono);font-size:12px;color:var(--ink-3)">principles hidden</span>`}</div>
+  </div>`;
+}
+function principleCard(pr,why,pickable,selected){
+  return `<div class="pcard${pickable?' pick':''}${selected?' sel':''}" data-n="${pr.n}">
+    ${pickable?`<span class="pickbox"><svg viewBox="0 0 24 24" fill="none" stroke="#F5F0E3" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>`:`<span class="pnum">${pr.n}</span>`}
+    <div>
+      <h4>${pickable?`#${pr.n} · `:''}${esc(pr.name)}</h4>
+      <p class="why">${esc(why||pr.why)}</p>
+      ${pickable?'':`<p class="ex">e.g. ${esc(pr.ex)}</p>`}
+    </div>
+  </div>`;
+}
+
+/* ============================ PRINCIPLES REF ============================ */
+function renderPrinciples(){
+  const app=q('#app');
+  app.innerHTML=`
+   <section class="view">
+    <div class="hero" style="margin-bottom:18px">
+      <h1>The 40 inventive principles</h1>
+      <p>Altshuller's toolkit — the recurring moves behind inventive solutions. Each is a prompt, not an answer: the craft is translating it down to your own problem.</p>
+    </div>
+    <input class="search" id="psearch" placeholder="Search by number, name, or keyword…" autocomplete="off">
+    <div class="plist ref" id="pref"></div>
+    <div class="footer"><a href="#/" onclick="event.preventDefault();go('')">← Back to problems</a></div>
+   </section>`;
+  const host=q('#pref'), search=q('#psearch');
+  const draw=(term)=>{
+    const t=(term||'').toLowerCase().trim();
+    host.innerHTML=PRINCIPLES.filter(p=> !t || (p.n+'').includes(t) || p.name.toLowerCase().includes(t) || p.why.toLowerCase().includes(t) || p.ex.toLowerCase().includes(t))
+      .map(p=>principleCard(p,null,false,false)).join('') || `<p style="color:var(--ink-3);font-family:var(--mono);font-size:13px">No principle matches "${esc(term)}".</p>`;
+  };
+  draw('');
+  search.oninput=()=>draw(search.value);
+}
+
+/* ============================ PWA ============================ */
+let deferredPrompt=null;
+function setupInstall(){
+  const hint=q('#installHint'), btn=q('#installBtn');
+  if(!hint||!btn)return;
+  if(deferredPrompt) hint.classList.add('show');
+  btn.onclick=async()=>{ if(!deferredPrompt)return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; hint.classList.remove('show'); };
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); deferredPrompt=e; const h=q('#installHint'); if(h) h.classList.add('show'); const b=q('#installBtn'); if(b) setupInstall();});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+route();
+</script>
+</body>
+</html>
